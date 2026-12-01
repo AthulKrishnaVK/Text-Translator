@@ -1,0 +1,17 @@
+torch
+transformers
+sentencepiece
+sacremoses
+sacrebleu
+indictranstoolkit
+streamlit
+pandas
+numpy
+
+streamlit
+torch
+transformers
+sentencepiece
+easyocr
+pillow
+opencv-python
