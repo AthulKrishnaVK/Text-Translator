@@ -1,37 +1,20 @@
 
-# from translator import translate_text
-# from language_detector import detect_language
-
-# print("MALAYALAM / HINDI TO ENGLISH TRANSLATOR")
-
-# text = input("\nEnter Malayalam or Hindi text: ")
-
-# # Automatically detect language
-# language = detect_language(text)
-
-# if language is None:
-
-#     print("\nUnable to identify the language.")
-#     print("Please enter Malayalam or Hindi text.")
-
-# else:
-
-#     print("\nDetected Language:", language)
-
-#     # Translate into English
-#     translation = translate_text(text, language)
-
-#     print("\nEnglish Translation:")
-#     print(translation)
-
-
-
 import streamlit as st
 
 from translator import translate_text
 from language_detector import detect_language
 from image_translator import translate_image
+import pytesseract
+import tempfile
+import os
+import html
+import tempfile
+import os
+import html
 
+pytesseract.pytesseract.tesseract_cmd = (
+    r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+)
 
 # ---------------- PAGE CONFIGURATION ----------------
 
@@ -160,10 +143,16 @@ with text_tab:
                 st.markdown("### English Translation")
 
                 st.markdown(
-                    f'<div class="result-box">{translation}</div>',
+                    f'<div class="result-box">'
+                    f'{html.escape(translation)}'
+                    f'</div>',
                     unsafe_allow_html=True
                 )
 
+
+# ==================================================
+# IMAGE TRANSLATION
+# ==================================================
 
 # ==================================================
 # IMAGE TRANSLATION
@@ -174,11 +163,12 @@ with image_tab:
     st.subheader("Image Translation")
 
     st.info(
-        "Currently supports Hindi image text only."
+        "Upload a Malayalam or Hindi image. "
+        "The system automatically detects the language."
     )
 
     uploaded_file = st.file_uploader(
-        "Upload a Hindi image",
+        "Upload an image",
         type=["jpg", "jpeg", "png"]
     )
 
@@ -190,45 +180,80 @@ with image_tab:
             width=450
         )
 
-        if st.button("Extract and Translate", key="image_translate"):
+        if st.button(
+            "Extract and Translate",
+            key="image_translate"
+        ):
 
-            with st.spinner("Extracting text and translating..."):
+            temp_path = None
 
-                try:
+            try:
 
-                    # Save uploaded image temporarily
-                    with open("uploaded_image.jpg", "wb") as f:
-                        f.write(uploaded_file.getbuffer())
+                # Save uploaded image temporarily
+                extension = os.path.splitext(
+                    uploaded_file.name
+                )[1]
 
-                    # OCR + Translation
-                    extracted_text, translated_text = translate_image(
-                        "uploaded_image.jpg"
+                with tempfile.NamedTemporaryFile(
+                    delete=False,
+                    suffix=extension
+                ) as temp_file:
+
+                    temp_file.write(
+                        uploaded_file.getbuffer()
                     )
 
-                    if not extracted_text.strip():
+                    temp_path = temp_file.name
 
-                        st.warning("No text detected in the image.")
+                # Automatic OCR, detection and translation
+                with st.spinner(
+                    "Detecting language, extracting text and translating..."
+                ):
 
-                    else:
+                    detected_language, extracted_text, translated_text = (
+                        translate_image(temp_path)
+                    )
 
-                        st.markdown("### Extracted Hindi Text")
+                if detected_language is None:
 
-                        st.text_area(
-                            "OCR Output",
-                            value=extracted_text,
-                            height=150
-                        )
+                    st.warning(
+                        "Unable to detect Malayalam or Hindi text. "
+                        "Please upload a clearer image."
+                    )
 
-                        st.markdown("### English Translation")
+                else:
 
-                        st.markdown(
-                            f'<div class="result-box">{translated_text}</div>',
-                            unsafe_allow_html=True
-                        )
+                    st.success(
+                        f"Detected Language: {detected_language}"
+                    )
 
-                except Exception as e:
+                    st.markdown(
+                        f"### Extracted {detected_language} Text"
+                    )
 
-                    st.error(f"Processing error: {e}")
+                    st.text_area(
+                        "OCR Output",
+                        value=extracted_text,
+                        height=150
+                    )
+
+                    st.markdown("### English Translation")
+
+                    st.markdown(
+                        f'<div class="result-box">'
+                        f'{html.escape(translated_text)}'
+                        f'</div>',
+                        unsafe_allow_html=True
+                    )
+
+            except Exception as e:
+
+                st.error(f"Processing error: {e}")
+
+            finally:
+
+                if temp_path and os.path.exists(temp_path):
+                    os.remove(temp_path)
 
 
 # ---------------- FOOTER ----------------
@@ -236,5 +261,5 @@ with image_tab:
 st.divider()
 
 st.caption(
-    "IndicTranslate | Powered by M2M100 418M and EasyOCR"
+    "IndicTranslate | Powered by M2M100 418M, EasyOCR and Tesseract OCR"
 )

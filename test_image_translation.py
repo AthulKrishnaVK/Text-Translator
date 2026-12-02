@@ -1,20 +1,30 @@
-
 from image_translator import translate_image
 
-print("\n===== HINDI IMAGE TRANSLATOR =====")
+print("IMAGE TRANSLATOR")
+print("1. Malayalam")
+print("2. Hindi")
 
-image_path = input("\nEnter Hindi image path: ").strip()
+choice = input("Select language (1 or 2): ")
 
-try:
+if choice == "1":
+    language = "Malayalam"
+    image_path = "sample_inputs/malayalam.jpg"
 
-    extracted_text, translated_text = translate_image(image_path)
+elif choice == "2":
+    language = "Hindi"
+    image_path = "sample_inputs/hindi.jpg"
 
-    print("\n===== EXTRACTED HINDI TEXT =====")
-    print(extracted_text)
+else:
+    print("Invalid choice")
+    exit()
 
-    print("\n===== ENGLISH TRANSLATION =====")
-    print(translated_text)
+extracted_text, translated_text = translate_image(
+    image_path,
+    language
+)
 
-except Exception as e:
+print("\nExtracted Text:")
+print(extracted_text)
 
-    print("\nError:", e)
+print("\nEnglish Translation:")
+print(translated_text)
